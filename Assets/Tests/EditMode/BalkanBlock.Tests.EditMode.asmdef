@@ -1,0 +1,20 @@
+{
+    "name": "BalkanBlock.Tests.EditMode",
+    "rootNamespace": "BalkanBlock.Tests",
+    "references": [
+        "BalkanBlock.Runtime",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "definedConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

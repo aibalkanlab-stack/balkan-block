@@ -1,0 +1,13 @@
+-nologo
+-target:winexe
+-out:"Builds\BalkanBlock-Setup.exe"
+-resource:"Builds\payload.zip"
+-resource:"Assets\Resources\Fonts\BarlowCondensed-Black.ttf",BalkanBlock.Fonts.Black.ttf
+-resource:"Assets\Resources\Fonts\BarlowCondensed-Medium.ttf",BalkanBlock.Fonts.Medium.ttf
+-resource:"Builds\BalkanBlock-Windows\version.txt",BalkanBlock.Version.txt
+-reference:System.dll
+-reference:System.Windows.Forms.dll
+-reference:System.Drawing.dll
+-reference:System.IO.Compression.dll
+-reference:System.IO.Compression.FileSystem.dll
+"Logs\BalkanBlockInstaller.cs"

@@ -1,0 +1,58 @@
+name: Build and release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, e.g. 0.4.0"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build Windows player
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          BB_BUILD_PATH: build/StandaloneWindows64/BalkanBlock.exe
+        with:
+          projectPath: .
+          unityVersion: 6000.6.10f1
+          targetPlatform: StandaloneWindows64
+          buildMethod: BalkanBlock.EditorTools.PrototypeBuilder.BuildWindows
+          versioning: None
+          allowDirtyBuild: true
+
+      - name: Restore build folder
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "Builds\BalkanBlock-Windows" | Out-Null
+          Copy-Item -Path "build\StandaloneWindows64\*" -Destination "Builds\BalkanBlock-Windows" -Recurse -Force
+
+      - name: Resolve version
+        id: version
+        shell: pwsh
+        run: |
+          $requested = "${{ github.event.inputs.version }}"
+          if ([string]::IsNullOrWhiteSpace($requested)) {
+            $requested = "${{ github.ref_name }}".TrimStart('v')
+          }
+          "value=$requested" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ./Logs/publish-release.ps1 -Version "${{ steps.version.outputs.value }}" -Repo "${{ github.repository }}"

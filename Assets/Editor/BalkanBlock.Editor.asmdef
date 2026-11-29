@@ -1,0 +1,19 @@
+{
+    "name": "BalkanBlock.Editor",
+    "rootNamespace": "BalkanBlock.EditorTools",
+    "references": [
+        "BalkanBlock.Runtime",
+        "Unity.EditorCoroutines"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "definedConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

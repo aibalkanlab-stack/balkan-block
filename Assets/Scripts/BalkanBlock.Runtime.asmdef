@@ -1,0 +1,18 @@
+{
+    "name": "BalkanBlock.Runtime",
+    "rootNamespace": "BalkanBlock",
+    "references": [
+        "Unity.InputSystem",
+        "Unity.UI",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "definedConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
