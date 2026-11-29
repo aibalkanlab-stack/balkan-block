@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory = $true)][string]$Version,
     [string]$Repo = "",
-    [switch]$SkipInstaller
+    [switch]$SkipInstaller,
+    [switch]$SkipRelease
 )
 
 $ErrorActionPreference = "Stop"
@@ -50,10 +51,15 @@ if (-not $SkipInstaller) {
 }
 
 $gh = Get-Command gh -ErrorAction SilentlyContinue
-if ($gh -and $Repo) {
+if ($gh -and $Repo -and -not $SkipRelease) {
     & gh release create "v$Version" $zip $json --repo $Repo --title "Balkan Block v$Version" --notes "Automatsko azuriranje: instalirane igre same prelaze na ovu verziju."
     if ($LASTEXITCODE -ne 0) { throw "GitHub release nije kreiran." }
     Write-Output "Release v$Version objavljen na github.com/$Repo"
+}
+elseif ($SkipRelease) {
+    Write-Output "Release fajlovi spremni (GitHub publish preskocen):"
+    Write-Output "  $zip"
+    Write-Output "  $json"
 }
 else {
     Write-Output "Release fajlovi spremni:"
