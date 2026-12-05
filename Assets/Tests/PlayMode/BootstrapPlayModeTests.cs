@@ -128,6 +128,19 @@ namespace BalkanBlock.Tests
             }
         }
 
+        private static Transform FindDeep(Transform root, string name)
+        {
+            foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (child.name == name)
+                {
+                    return child;
+                }
+            }
+
+            return null;
+        }
+
         [UnityTest]
         public IEnumerator BrutalistMenuUsesDominantPlayActionAndVisibleControls()
         {
@@ -142,15 +155,15 @@ namespace BalkanBlock.Tests
                 RectTransform canvasRect = (RectTransform)menu.parent;
 
                 Assert.That(menu.Find("Brand block"), Is.Not.Null);
-                Assert.That(menu.Find("Red diagonal"), Is.Not.Null);
-                Assert.That(play.sizeDelta.x, Is.GreaterThanOrEqualTo(620f));
+                Assert.That(menu.Find("Accent diagonal"), Is.Not.Null);
+                Assert.That(play.sizeDelta.x, Is.GreaterThanOrEqualTo(330f));
                 Assert.That(play.GetComponent<Image>().color.r, Is.GreaterThan(0.9f));
                 Assert.That(play.GetComponent<Image>().color.g, Is.GreaterThan(0.55f));
                 Assert.That(play.GetComponent<Image>().color.b, Is.LessThan(0.25f));
 
                 foreach (string controlName in new[] { "Play", "Online", "Classes", "Settings", "Quit", "Class name", "Change class" })
                 {
-                    RectTransform control = (RectTransform)menu.Find(controlName);
+                    RectTransform control = (RectTransform)FindDeep(menu, controlName);
                     Vector3[] corners = new Vector3[4];
                     control.GetWorldCorners(corners);
                     foreach (Vector3 corner in corners)
@@ -182,9 +195,9 @@ namespace BalkanBlock.Tests
                 Transform menu = canvas.transform.Find("Menu");
                 Assert.That(menu, Is.Not.Null);
                 Assert.That(menu.gameObject.activeSelf, Is.True);
-                Assert.That(menu.Find("Title").GetComponent<Text>().text, Does.Contain("BALKAN"));
-                RectTransform title = (RectTransform)menu.Find("Title");
-                RectTransform season = (RectTransform)menu.Find("Season");
+                Assert.That(menu.Find("Brand").GetComponent<Text>().text, Does.Contain("BALKAN"));
+                RectTransform title = (RectTransform)menu.Find("Brand");
+                RectTransform season = (RectTransform)menu.Find("Footer right");
                 RectTransform canvasRect = (RectTransform)canvas.transform;
                 foreach (RectTransform element in new[] { title, season })
                 {
@@ -204,15 +217,15 @@ namespace BalkanBlock.Tests
                     Assert.That(maxX, Is.LessThanOrEqualTo(canvasRect.rect.xMax + 0.01f), bounds);
                 }
                 Assert.That(menu.Find("Play").GetComponent<Button>().interactable, Is.True);
-                Assert.That(menu.Find("Class name").GetComponent<Text>().font.name, Does.Contain("BarlowCondensed"));
+                Assert.That(FindDeep(menu, "Class name").GetComponent<Text>().font.name, Does.Contain("BarlowCondensed"));
                 yield return new WaitForSeconds(0.55f);
                 Assert.That(menu.GetComponent<CanvasGroup>().alpha, Is.GreaterThan(0.95f));
 
                 game.SelectClass(1);
-                Assert.That(menu.Find("Class name").GetComponent<Text>().text, Is.EqualTo("IZVIĐAČ"));
-                Assert.That(menu.Find("Health value").GetComponent<Text>().text, Is.EqualTo("85 HP"));
-                Assert.That(menu.Find("Speed value").GetComponent<Text>().text, Is.EqualTo("110%"));
-                Assert.That(menu.Find("Weapon value").GetComponent<Text>().text, Is.EqualTo("DOMAĆICA"));
+                Assert.That(FindDeep(menu, "Class name").GetComponent<Text>().text, Is.EqualTo("IZVIĐAČ"));
+                Assert.That(FindDeep(menu, "Health value").GetComponent<Text>().text, Is.EqualTo("85 HP"));
+                Assert.That(FindDeep(menu, "Speed value").GetComponent<Text>().text, Is.EqualTo("110%"));
+                Assert.That(FindDeep(menu, "Weapon value").GetComponent<Text>().text, Is.EqualTo("DOMAĆICA"));
             }
             finally
             {

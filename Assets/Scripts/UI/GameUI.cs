@@ -385,8 +385,8 @@ namespace BalkanBlock.UI
 
                 if (menuDiagonal != null)
                 {
-                    menuDiagonal.anchoredPosition = new Vector2(452f + pointer.x * 12f * motion, 30f + pointer.y * 8f * motion);
-                    menuWatermark.anchoredPosition = new Vector2(-180f + pointer.x * 8f * motion, 130f + pointer.y * 5f * motion);
+                    menuDiagonal.anchoredPosition = new Vector2(pointer.x * 12f * motion, 10f + pointer.y * 8f * motion);
+                    menuWatermark.anchoredPosition = new Vector2(-60f + pointer.x * 8f * motion, 110f + pointer.y * 5f * motion);
                     menuSignal.anchoredPosition = new Vector2(-500f + (menuTime * 86f % 1000f) * motion, -282f);
                 }
             }
@@ -474,38 +474,46 @@ namespace BalkanBlock.UI
         private void BuildMenu(Transform canvas)
         {
             Color signal = new Color(0.98f, 0.72f, 0.07f, 1f);
-            Color ink = new Color(0.045f, 0.041f, 0.034f, 1f);
-            Color concrete = new Color(0.105f, 0.10f, 0.088f, 0.96f);
-            Color concreteLift = new Color(0.15f, 0.142f, 0.124f, 0.98f);
-            Color muted = new Color(0.64f, 0.62f, 0.56f, 1f);
-            Color rule = new Color(0.95f, 0.93f, 0.85f, 0.14f);
+            Color ink = new Color(0.035f, 0.033f, 0.03f, 1f);
+            Color muted = new Color(0.55f, 0.58f, 0.60f, 1f);
+            Color line = new Color(1f, 1f, 1f, 0.08f);
+            Color surface = new Color(0.055f, 0.062f, 0.072f, 0.94f);
 
-            menuPanel = FullPanel("Menu", new Color(0.06f, 0.057f, 0.05f, 1f), canvas);
+            menuPanel = FullPanel("Menu", new Color(0.045f, 0.05f, 0.058f, 1f), canvas);
             Image menuBackdrop = menuPanel.GetComponent<Image>();
             menuBackdrop.sprite = UIFactory.BackdropSprite;
-            menuBackdrop.color = new Color(1f, 1f, 1f, 0.98f);
+            menuBackdrop.color = new Color(0.8f, 0.88f, 1f, 1f);
             menuGroup = menuPanel.AddComponent<CanvasGroup>();
 
-            UIFactory.Image("Top rule", menuPanel.transform, rule, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 338f), new Vector2(1000f, 2f), false);
-            UIFactory.Image("Footer rule", menuPanel.transform, rule, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -282f), new Vector2(1000f, 2f), false);
-            menuSignal = UIFactory.Image("Signal", menuPanel.transform, signal, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-500f, -282f), new Vector2(84f, 3f), false).rectTransform;
-            menuDiagonal = UIFactory.Image("Red diagonal", menuPanel.transform, new Color(0.62f, 0.08f, 0.045f, 0.14f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(452f, 30f), new Vector2(112f, 650f), false).rectTransform;
-            menuDiagonal.rotation = Quaternion.Euler(0f, 0f, -22f);
-            menuWatermark = UIFactory.Label("Watermark", menuPanel.transform, "BB", 300, new Color(1f, 1f, 1f, 0.018f), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-180f, 130f), new Vector2(520f, 330f), FontStyle.Bold).rectTransform;
+            Image topScrim = UIFactory.Image("Top scrim", menuPanel.transform, new Color(1f, 1f, 1f, 0.9f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(1280f, 220f), false);
+            topScrim.sprite = UIFactory.ScrimSprite;
+            topScrim.rectTransform.localScale = new Vector3(1f, -1f, 1f);
+            Image bottomScrim = UIFactory.Image("Bottom scrim", menuPanel.transform, new Color(1f, 1f, 1f, 0.95f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 110f), new Vector2(1280f, 220f), false);
+            bottomScrim.sprite = UIFactory.ScrimSprite;
 
-            Image brandBlock = UIFactory.Image("Brand block", menuPanel.transform, signal, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-454f, 298f), new Vector2(92f, 22f), false);
-            UIFactory.Label("Brand caption", brandBlock.transform, "BB / 01", 12, ink, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, FontStyle.Bold);
-            UIFactory.Label("Studio", menuPanel.transform, "BALKAN BLOCK STUDIO  /  TACTICAL DIVISION", 13, muted, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-340f, 318f), new Vector2(300f, 20f), FontStyle.Bold);
-            UIFactory.Label("Season", menuPanel.transform, "SEZONA 01  //  KALEMEGDAN", 13, signal, TextAnchor.MiddleRight, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(340f, 318f), new Vector2(300f, 20f), FontStyle.Bold);
-            Text title = UIFactory.Label("Title", menuPanel.transform, "BALKAN\n<color=#FAB812>BLOCK</color>", 124, UIFactory.Text, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-180f, 175f), new Vector2(640f, 200f), FontStyle.Bold);
-            title.lineSpacing = 0.82f;
-            UIFactory.Label("Tagline", menuPanel.transform, "BRŽE OD AVIONA. TVRĐE OD BLOKA.", 14, signal, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-180f, 48f), new Vector2(640f, 20f), FontStyle.Bold);
+            menuDiagonal = UIFactory.Image("Accent diagonal", menuPanel.transform, new Color(0.62f, 0.08f, 0.045f, 0.10f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 10f), new Vector2(90f, 650f), false).rectTransform;
+            menuDiagonal.rotation = Quaternion.Euler(0f, 0f, -18f);
+            menuWatermark = UIFactory.Label("Watermark", menuPanel.transform, "BB", 300, new Color(1f, 1f, 1f, 0.018f), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-60f, 110f), new Vector2(520f, 330f), FontStyle.Bold).rectTransform;
 
-            Button playButton = UIFactory.Button("Play", menuPanel.transform, "IGRAJ", new Vector2(-180f, -20f), new Vector2(640f, 88f), bootstrap.StartMatch, signal, 48);
-            playButton.transform.Find("Caption").GetComponent<Text>().color = ink;
-            UIFactory.Label("Play index", playButton.transform, "01", 18, ink, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-286f, 0f), new Vector2(50f, 24f), FontStyle.Bold);
-            UIFactory.Label("Play mode", playButton.transform, "LOKALNA ARENA", 13, ink, TextAnchor.MiddleRight, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-130f, 0f), new Vector2(150f, 22f), FontStyle.Bold);
-            UIFactory.Label("Play arrow", playButton.transform, "→", 30, ink, TextAnchor.MiddleRight, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-26f, 0f), new Vector2(40f, 40f), FontStyle.Bold);
+            Image brandBlock = UIFactory.Image("Brand block", menuPanel.transform, signal, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-521f, 296f), new Vector2(38f, 38f), false);
+            UIFactory.Label("Brand caption", brandBlock.transform, "BB", 17, ink, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, FontStyle.Bold);
+            UIFactory.Label("Brand", menuPanel.transform, "BALKAN <color=#FAB812>BLOCK</color>", 30, UIFactory.Text, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(-489f, 296f), new Vector2(320f, 36f), FontStyle.Bold);
+            UIFactory.Image("Status dot", menuPanel.transform, signal, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(380f, 296f), new Vector2(7f, 7f), false);
+            UIFactory.Label("Status", menuPanel.transform, "CLOUD ONLINE", 12, muted, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(392f, 296f), new Vector2(160f, 20f), FontStyle.Bold);
+            UIFactory.Image("Top rule", menuPanel.transform, line, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 264f), new Vector2(1080f, 1f), false);
+
+            UIFactory.Label("Nav heading", menuPanel.transform, "// GLAVNI MENI", 12, signal, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(-540f, 228f), new Vector2(300f, 20f), FontStyle.Bold);
+            Button playButton = UIFactory.Button("Play", menuPanel.transform, "IGRAJ", new Vector2(-370f, 172f), new Vector2(340f, 96f), bootstrap.StartMatch, signal, 42);
+            Text playCaption = playButton.transform.Find("Caption").GetComponent<Text>();
+            playCaption.color = ink;
+            playCaption.alignment = TextAnchor.MiddleLeft;
+            playCaption.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+            playCaption.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            playCaption.rectTransform.pivot = new Vector2(0f, 0.5f);
+            playCaption.rectTransform.anchoredPosition = new Vector2(26f, 8f);
+            playCaption.rectTransform.sizeDelta = new Vector2(260f, 50f);
+            UIFactory.Label("Play mode", playButton.transform, "LOKALNA ARENA  •  FFA", 11, new Color(ink.r, ink.g, ink.b, 0.7f), TextAnchor.MiddleLeft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(28f, -26f), new Vector2(260f, 18f), FontStyle.Bold);
+            UIFactory.Label("Play arrow", playButton.transform, "→", 36, ink, TextAnchor.MiddleRight, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-24f, 0f), new Vector2(48f, 48f), FontStyle.Bold);
             ColorBlock playColors = playButton.colors;
             playColors.highlightedColor = new Color(1.08f, 1.08f, 1.08f, 1f);
             playColors.pressedColor = new Color(0.82f, 0.82f, 0.82f, 1f);
@@ -513,52 +521,63 @@ namespace BalkanBlock.UI
             playColors.fadeDuration = 0.08f;
             playButton.colors = playColors;
 
-            Button onlineButton = MenuButton("Online", menuPanel.transform, "02", "ONLINE", "CLOUD / ONLINE", new Vector2(-180f, -86f), bootstrap.Ui.ShowOnlineMenu, concrete, signal);
-            if (!NetworkSession.IsPlatformSupported)
+            Button onlineButton = NavRow("Online", menuPanel.transform, "02", "ONLINE", "CLOUD MULTIPLAYER", new Vector2(-370f, 92f), bootstrap.Ui.ShowOnlineMenu, signal);
+            if (!NetworkSession.IsCloudSupported)
             {
                 onlineButton.interactable = false;
-                onlineButton.transform.Find("Metadata").GetComponent<Text>().text = "WINDOWS";
+                onlineButton.transform.Find("Metadata").GetComponent<Text>().text = "WINDOWS ONLY";
             }
-            MenuButton("Classes", menuPanel.transform, "03", "KLASA", "IZBOR", new Vector2(-180f, -130f), () => bootstrap.Ui.ShowClasses(), concrete, signal);
-            MenuButton("Settings", menuPanel.transform, "04", "PODEŠAVANJA", "MIŠ / ZVUK / GRAFIKA", new Vector2(-180f, -174f), () => bootstrap.Ui.ShowSettings(false), concrete, signal);
-            MenuButton("Quit", menuPanel.transform, "05", "IZAĐI", "IZLAZ", new Vector2(-180f, -218f), bootstrap.QuitGame, concrete, signal);
 
-            UIFactory.Image("Dossier divider", menuPanel.transform, rule, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(160f, 4f), new Vector2(2f, 580f), false);
-            UIFactory.Label("Class heading", menuPanel.transform, "AKTIVNA KLASA  /  DOSJE", 14, signal, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(340f, 282f), new Vector2(320f, 22f), FontStyle.Bold);
-            menuClassIndexText = UIFactory.Label("Class index", menuPanel.transform, "01", 96, new Color(0.98f, 0.72f, 0.07f, 0.22f), TextAnchor.MiddleRight, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(420f, 220f), new Vector2(140f, 92f), FontStyle.Bold);
-            menuClassNameText = UIFactory.Label("Class name", menuPanel.transform, "VOJNIK", 38, UIFactory.Text, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(340f, 172f), new Vector2(320f, 44f), FontStyle.Bold);
-            menuClassDescriptionText = UIFactory.Label("Class description", menuPanel.transform, string.Empty, 17, muted, TextAnchor.UpperLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(340f, 116f), new Vector2(320f, 64f));
+            NavRow("Classes", menuPanel.transform, "03", "KLASA", "IZBOR", new Vector2(-370f, 36f), () => bootstrap.Ui.ShowClasses(), signal);
+            NavRow("Settings", menuPanel.transform, "04", "PODEŠAVANJA", "MIŠ / ZVUK / GRAFIKA", new Vector2(-370f, -20f), () => bootstrap.Ui.ShowSettings(false), signal);
+            NavRow("Quit", menuPanel.transform, "05", "IZAĐI", "IZLAZ", new Vector2(-370f, -76f), bootstrap.QuitGame, signal);
+            UIFactory.Label("Nav hint", menuPanel.transform, "ONLINE SOBA SE PRAVI KODOM  •  DO 8 IGRAČA", 11, new Color(muted.r, muted.g, muted.b, 0.7f), TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(-540f, -140f), new Vector2(340f, 18f), FontStyle.Bold);
 
-            UIFactory.Label("Health label", menuPanel.transform, "ZDRAVLJE", 13, muted, TextAnchor.MiddleRight, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(210f, 54f), new Vector2(80f, 22f), FontStyle.Bold);
-            Image healthTrack = UIFactory.Image("Health track", menuPanel.transform, new Color(1f, 1f, 1f, 0.1f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(320f, 54f), new Vector2(120f, 8f), false);
+            Image card = UIFactory.Image("Dossier card", menuPanel.transform, new Color(1f, 1f, 1f, 0.10f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(370f, 60f), new Vector2(340f, 440f), false);
+            UIFactory.Image("Dossier fill", card.transform, surface, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-2f, -2f), false);
+            UIFactory.Image("Corner TL H", card.transform, signal, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-158f, 219f), new Vector2(24f, 2f), false);
+            UIFactory.Image("Corner TL V", card.transform, signal, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-169f, 208f), new Vector2(2f, 24f), false);
+            UIFactory.Image("Corner BR H", card.transform, signal, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(158f, -219f), new Vector2(24f, 2f), false);
+            UIFactory.Image("Corner BR V", card.transform, signal, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(169f, -208f), new Vector2(2f, 24f), false);
+            menuClassIndexText = UIFactory.Label("Class index", card.transform, "01", 150, new Color(signal.r, signal.g, signal.b, 0.10f), TextAnchor.MiddleRight, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(86f, 130f), new Vector2(160f, 160f), FontStyle.Bold);
+            UIFactory.Label("Dossier heading", card.transform, "AKTIVNA KLASA", 11, signal, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(-154f, 192f), new Vector2(200f, 18f), FontStyle.Bold);
+            UIFactory.Label("Dossier tag", card.transform, "DOSJE  //  OPERATIVAC", 10, muted, TextAnchor.MiddleRight, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(1f, 0.5f), new Vector2(154f, 192f), new Vector2(200f, 18f), FontStyle.Bold);
+            menuClassNameText = UIFactory.Label("Class name", card.transform, "VOJNIK", 44, UIFactory.Text, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(-154f, 146f), new Vector2(300f, 50f), FontStyle.Bold);
+            menuClassDescriptionText = UIFactory.Label("Class description", card.transform, string.Empty, 15, muted, TextAnchor.UpperLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 1f), new Vector2(-154f, 118f), new Vector2(308f, 46f));
+            UIFactory.Image("Dossier divider", card.transform, line, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 64f), new Vector2(308f, 1f), false);
+
+            UIFactory.Label("Health label", card.transform, "ZDRAVLJE", 11, muted, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(-154f, 40f), new Vector2(160f, 18f), FontStyle.Bold);
+            menuClassHealthText = UIFactory.Label("Health value", card.transform, "100 HP", 12, UIFactory.Text, TextAnchor.MiddleRight, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(1f, 0.5f), new Vector2(154f, 40f), new Vector2(120f, 18f), FontStyle.Bold);
+            Image healthTrack = UIFactory.Image("Health track", card.transform, new Color(1f, 1f, 1f, 0.08f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 22f), new Vector2(308f, 6f), false);
             menuHealthFill = UIFactory.Image("Health fill", healthTrack.transform, signal, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, false);
-            menuHealthFill.rectTransform.anchorMin = new Vector2(0f, 0f);
+            menuHealthFill.rectTransform.anchorMin = Vector2.zero;
             menuHealthFill.rectTransform.anchorMax = new Vector2(0.8f, 1f);
             menuHealthFill.rectTransform.offsetMin = Vector2.zero;
             menuHealthFill.rectTransform.offsetMax = Vector2.zero;
-            menuClassHealthText = UIFactory.Label("Health value", menuPanel.transform, "100 HP", 14, UIFactory.Text, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(435f, 54f), new Vector2(90f, 22f), FontStyle.Bold);
 
-            UIFactory.Label("Speed label", menuPanel.transform, "BRZINA", 13, muted, TextAnchor.MiddleRight, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(210f, 18f), new Vector2(80f, 22f), FontStyle.Bold);
-            Image speedTrack = UIFactory.Image("Speed track", menuPanel.transform, new Color(1f, 1f, 1f, 0.1f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(320f, 18f), new Vector2(120f, 8f), false);
+            UIFactory.Label("Speed label", card.transform, "BRZINA", 11, muted, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(-154f, -4f), new Vector2(160f, 18f), FontStyle.Bold);
+            menuClassSpeedText = UIFactory.Label("Speed value", card.transform, "100%", 12, UIFactory.Text, TextAnchor.MiddleRight, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(1f, 0.5f), new Vector2(154f, -4f), new Vector2(120f, 18f), FontStyle.Bold);
+            Image speedTrack = UIFactory.Image("Speed track", card.transform, new Color(1f, 1f, 1f, 0.08f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -22f), new Vector2(308f, 6f), false);
             menuSpeedFill = UIFactory.Image("Speed fill", speedTrack.transform, new Color(0.78f, 0.75f, 0.66f, 1f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, false);
-            menuSpeedFill.rectTransform.anchorMin = new Vector2(0f, 0f);
+            menuSpeedFill.rectTransform.anchorMin = Vector2.zero;
             menuSpeedFill.rectTransform.anchorMax = new Vector2(0.9f, 1f);
             menuSpeedFill.rectTransform.offsetMin = Vector2.zero;
             menuSpeedFill.rectTransform.offsetMax = Vector2.zero;
-            menuClassSpeedText = UIFactory.Label("Speed value", menuPanel.transform, "100%", 14, UIFactory.Text, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(435f, 18f), new Vector2(90f, 22f), FontStyle.Bold);
 
-            UIFactory.Label("Weapon label", menuPanel.transform, "ORUŽJE", 13, muted, TextAnchor.MiddleRight, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(210f, -20f), new Vector2(80f, 22f), FontStyle.Bold);
-            menuClassWeaponText = UIFactory.Label("Weapon value", menuPanel.transform, "BALKANKA-12", 16, signal, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(375f, -20f), new Vector2(210f, 22f), FontStyle.Bold);
-            Button changeClass = UIFactory.Button("Change class", menuPanel.transform, "PROMENI KLASU  →", new Vector2(340f, -72f), new Vector2(320f, 42f), () => bootstrap.Ui.ShowClasses(), concreteLift, 18);
+            UIFactory.Label("Weapon label", card.transform, "ORUŽJE", 11, muted, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(-154f, -52f), new Vector2(160f, 18f), FontStyle.Bold);
+            menuClassWeaponText = UIFactory.Label("Weapon value", card.transform, "BALKANKA-12", 16, signal, TextAnchor.MiddleRight, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(1f, 0.5f), new Vector2(154f, -52f), new Vector2(220f, 20f), FontStyle.Bold);
+            Button changeClass = UIFactory.Button("Change class", card.transform, "PROMENI KLASU  →", new Vector2(0f, -170f), new Vector2(308f, 44f), () => bootstrap.Ui.ShowClasses(), new Color(1f, 1f, 1f, 0.05f), 17);
             changeClass.transform.Find("Caption").GetComponent<Text>().color = signal;
-            UIFactory.Image("Class divider", menuPanel.transform, rule, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(340f, -112f), new Vector2(320f, 1f), false);
-            UIFactory.Label("Arena", menuPanel.transform, "KALEMEGDAN  •  FFA  •  PRVI DO 20", 13, muted, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(340f, -148f), new Vector2(320f, 22f), FontStyle.Bold);
-            UIFactory.Label("Status", menuPanel.transform, "BOTOVI PUNJEPAJE PRAZNA MESTA", 12, signal, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(340f, -190f), new Vector2(320f, 20f), FontStyle.Bold);
 
-            UIFactory.Label("Footer left", menuPanel.transform, "60 HZ  •  SERVER-AUTHORITATIVE", 12, muted, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-350f, -316f), new Vector2(280f, 22f), FontStyle.Bold);
-            UIFactory.Label("Footer controls", menuPanel.transform, "WASD KRETANJE  •  MIŠ PUCANJE  •  SPACE SKOK  •  R PUNJENJE", 12, muted, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -316f), new Vector2(400f, 22f));
-            UIFactory.Label("Footer right", menuPanel.transform, "CLOUD MULTIPLAYER  •  8 IGRAČA", 12, signal, TextAnchor.MiddleRight, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(350f, -316f), new Vector2(280f, 22f), FontStyle.Bold);
-            UIFactory.Label("Build", menuPanel.transform, "BALKAN BLOCK  //  TACTICAL BUILD 04", 11, new Color(0.5f, 0.48f, 0.43f, 1f), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -342f), new Vector2(600f, 18f));
+            UIFactory.Label("Arena", menuPanel.transform, "KALEMEGDAN  •  FFA  •  PRVI DO 20", 12, muted, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(370f, -186f), new Vector2(340f, 18f), FontStyle.Bold);
+            UIFactory.Label("Arena status", menuPanel.transform, "BOTOVI PUNJEPAJE PRAZNA MESTA", 11, signal, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(370f, -210f), new Vector2(340f, 18f), FontStyle.Bold);
+
+            UIFactory.Image("Footer rule", menuPanel.transform, line, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -282f), new Vector2(1080f, 1f), false);
+            menuSignal = UIFactory.Image("Signal", menuPanel.transform, signal, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-500f, -282f), new Vector2(84f, 3f), false).rectTransform;
+            UIFactory.Label("Footer left", menuPanel.transform, "60 HZ  •  SERVER-AUTHORITATIVE", 11, muted, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(-540f, -306f), new Vector2(300f, 18f), FontStyle.Bold);
+            UIFactory.Label("Footer controls", menuPanel.transform, "WASD KRETANJE  •  MIŠ PUCANJE  •  SPACE SKOK  •  R PUNJENJE", 11, muted, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -306f), new Vector2(520f, 18f));
+            UIFactory.Label("Footer right", menuPanel.transform, "CLOUD MULTIPLAYER  •  8 IGRAČA", 11, signal, TextAnchor.MiddleRight, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(1f, 0.5f), new Vector2(540f, -306f), new Vector2(300f, 18f), FontStyle.Bold);
+            UIFactory.Label("Build", menuPanel.transform, "BALKAN BLOCK  //  TACTICAL BUILD 04", 10, new Color(0.5f, 0.48f, 0.43f, 1f), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -330f), new Vector2(600f, 16f));
         }
 
         private void BuildOnline(Transform canvas)
@@ -817,22 +836,26 @@ namespace BalkanBlock.UI
             return UIFactory.Image(name, parent, color, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, raycast).gameObject;
         }
 
-        private static Button MenuButton(string name, Transform parent, string index, string caption, string metadata, Vector2 position, Action onClick, Color background, Color accent)
+        private static Button NavRow(string name, Transform parent, string index, string caption, string metadata, Vector2 position, Action onClick, Color accent)
         {
-            Button button = UIFactory.Button(name, parent, caption, position, new Vector2(640f, 38f), onClick, background, 20);
+            Button button = UIFactory.Button(name, parent, caption, position, new Vector2(340f, 50f), onClick, new Color(1f, 1f, 1f, 0.035f), 24);
             Text label = button.transform.Find("Caption").GetComponent<Text>();
             label.alignment = TextAnchor.MiddleLeft;
-            label.rectTransform.offsetMin = new Vector2(52f, 0f);
-            label.rectTransform.offsetMax = new Vector2(-150f, 0f);
-            UIFactory.Label("Index", button.transform, index, 13, accent, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-286f, 0f), new Vector2(36f, 20f), FontStyle.Bold);
-            UIFactory.Label("Metadata", button.transform, metadata, 12, new Color(0.64f, 0.62f, 0.56f, 1f), TextAnchor.MiddleRight, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(220f, 0f), new Vector2(140f, 20f), FontStyle.Bold);
-            UIFactory.Label("Arrow", button.transform, "→", 20, UIFactory.Text, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(296f, 0f), new Vector2(24f, 24f), FontStyle.Bold);
-            UIFactory.Image("Rule", button.transform, new Color(0.95f, 0.93f, 0.85f, 0.12f), new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 1f), new Vector2(0f, 2f), false);
+            label.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+            label.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            label.rectTransform.pivot = new Vector2(0f, 0.5f);
+            label.rectTransform.anchoredPosition = new Vector2(44f, 0f);
+            label.rectTransform.sizeDelta = new Vector2(210f, 30f);
+            UIFactory.Label("Index", button.transform, index, 11, new Color(0.55f, 0.58f, 0.6f, 1f), TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-148f, 0f), new Vector2(28f, 20f), FontStyle.Bold);
+            UIFactory.Label("Metadata", button.transform, metadata, 11, new Color(0.55f, 0.58f, 0.6f, 1f), TextAnchor.MiddleRight, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(118f, 0f), new Vector2(140f, 20f), FontStyle.Bold);
+            UIFactory.Label("Arrow", button.transform, "›", 22, accent, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(156f, 0f), new Vector2(24f, 24f), FontStyle.Bold);
+            UIFactory.Image("Rule", button.transform, new Color(1f, 1f, 1f, 0.07f), new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 0f), new Vector2(0f, 1f), false);
             ColorBlock colors = button.colors;
-            colors.highlightedColor = new Color(1.55f, 1.48f, 1.25f, 1f);
-            colors.pressedColor = new Color(0.72f, 0.72f, 0.72f, 1f);
-            colors.selectedColor = new Color(1.25f, 1.2f, 1.05f, 1f);
-            colors.fadeDuration = 0.08f;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(2.4f, 2.2f, 1.6f, 1f);
+            colors.pressedColor = new Color(1.4f, 1.3f, 1f, 1f);
+            colors.selectedColor = new Color(1.8f, 1.7f, 1.3f, 1f);
+            colors.fadeDuration = 0.1f;
             button.colors = colors;
             return button;
         }

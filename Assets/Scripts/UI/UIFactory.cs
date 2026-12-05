@@ -20,6 +20,7 @@ namespace BalkanBlock.UI
         private static Font displayFont;
         private static Font bodyFont;
         private static Sprite backdropSprite;
+        private static Sprite scrimSprite;
 
         public static Sprite BackdropSprite
         {
@@ -55,6 +56,34 @@ namespace BalkanBlock.UI
                 texture.Apply(false, false);
                 backdropSprite = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
                 return backdropSprite;
+            }
+        }
+
+        public static Sprite ScrimSprite
+        {
+            get
+            {
+                if (scrimSprite != null)
+                {
+                    return scrimSprite;
+                }
+
+                const int height = 128;
+                Texture2D texture = new Texture2D(1, height, TextureFormat.RGBA32, false)
+                {
+                    filterMode = FilterMode.Bilinear,
+                    wrapMode = TextureWrapMode.Clamp
+                };
+                for (int y = 0; y < height; y++)
+                {
+                    float t = y / (float)(height - 1);
+                    float alpha = Mathf.SmoothStep(0f, 1f, 1f - t);
+                    texture.SetPixel(0, y, new Color(0f, 0f, 0f, alpha));
+                }
+
+                texture.Apply(false, false);
+                scrimSprite = Sprite.Create(texture, new Rect(0f, 0f, 1f, height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+                return scrimSprite;
             }
         }
 
