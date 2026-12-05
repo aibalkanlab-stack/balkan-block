@@ -1012,14 +1012,14 @@ namespace BalkanBlock.Core
 
         private void HandleHitConfirmed(DamageInfo damage)
         {
-            Ui?.FlashHit(damage.Headshot);
+            Ui?.FlashHit(damage.Headshot, false, damage.Amount);
         }
 
         private void HandleGrenadeHit(DamageInfo damage)
         {
             if (damage.Attacker == Player?.Health)
             {
-                Ui?.FlashHit();
+                Ui?.FlashHit(false, false, damage.Amount);
             }
         }
 

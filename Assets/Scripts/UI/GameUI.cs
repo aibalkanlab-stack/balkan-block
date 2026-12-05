@@ -37,6 +37,9 @@ namespace BalkanBlock.UI
         private Text scoreboardText;
         private Text killfeedText;
         private Text hitmarkerText;
+        private Text damageText;
+        private float damageTimer;
+        private float damageDuration = 0.5f;
         private RectTransform[] crosshairLines;
         private Image crosshairDot;
         private float crosshairGap = 8f;
@@ -321,13 +324,22 @@ namespace BalkanBlock.UI
             coinsText.text = coins.ToString();
         }
 
-        public void FlashHit(bool headshot = false, bool kill = false)
+        public void FlashHit(bool headshot = false, bool kill = false, float damage = 0f)
         {
             hitmarkerDuration = kill ? 0.28f : headshot ? 0.22f : 0.16f;
             hitmarkerTimer = hitmarkerDuration;
             hitmarkerColor = kill ? UIFactory.Gold : headshot ? new Color(1f, 0.32f, 0.18f) : new Color(1f, 0.88f, 0.55f);
             hitmarkerText.text = headshot ? "×" : "x";
             hitmarkerText.color = hitmarkerColor;
+
+            if (damage >= 1f && damageText != null)
+            {
+                damageText.text = Mathf.RoundToInt(damage).ToString();
+                damageDuration = kill ? 0.6f : 0.5f;
+                damageTimer = damageDuration;
+                damageText.rectTransform.anchoredPosition = new Vector2(34f, -18f);
+                damageText.color = hitmarkerColor;
+            }
         }
 
         private void HandleAmmoChanged(WeaponDefinition weapon, int ammo, int reserve, bool reloading)
@@ -400,6 +412,16 @@ namespace BalkanBlock.UI
                 float pop = settings.ReduceMotion ? 1f : 1f + (1f - alpha) * 0.28f;
                 hitmarkerText.color = new Color(hitmarkerColor.r, hitmarkerColor.g, hitmarkerColor.b, alpha);
                 hitmarkerText.rectTransform.localScale = Vector3.one * pop;
+            }
+
+            if (damageTimer > 0f && damageText != null)
+            {
+                damageTimer -= Time.unscaledDeltaTime;
+                float progress = 1f - Mathf.Clamp01(damageTimer / damageDuration);
+                float alpha = 1f - progress * progress;
+                damageText.color = new Color(hitmarkerColor.r, hitmarkerColor.g, hitmarkerColor.b, alpha);
+                float rise = settings.ReduceMotion ? 0f : 36f * progress;
+                damageText.rectTransform.anchoredPosition = new Vector2(34f, -18f + rise);
             }
 
             if (hudPanel != null && hudPanel.activeSelf && bootstrap.Player != null)
@@ -709,6 +731,7 @@ namespace BalkanBlock.UI
             resumePrompt = UIFactory.Label("Resume prompt", resumePromptPanel.transform, Application.platform == RuntimePlatform.WebGLPlayer ? "KLIKNI ZA KONTROLU" : "KLIKNI ZA NASTAVAK", 20, UIFactory.Gold, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, FontStyle.Bold);
             resumePromptPanel.SetActive(false);
             hitmarkerText = UIFactory.Label("Hitmarker", hudPanel.transform, "x", 30, new Color(1f, 0.8f, 0.25f, 0f), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40f, 40f), FontStyle.Bold);
+            damageText = UIFactory.Label("Damage number", hudPanel.transform, "", 24, new Color(1f, 0.88f, 0.55f, 0f), TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(34f, -18f), new Vector2(90f, 34f), FontStyle.Bold);
             toastText = UIFactory.Label("Toast", hudPanel.transform, string.Empty, 24, UIFactory.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 74f), new Vector2(400f, 36f), FontStyle.Bold);
             toastText.gameObject.SetActive(false);
 
