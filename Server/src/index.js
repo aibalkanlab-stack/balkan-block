@@ -5,6 +5,7 @@
 const MAX_PLAYERS = 8;
 const MAX_FRAME_BYTES = 8192;
 const ROOM_TTL_MS = 12 * 60 * 60 * 1000;
+const HOST_CONNECT_TIMEOUT_MS = 20_000;
 const HOST_PEER_ID = 0;
 const BROADCAST = 0xffff;
 const MAX_MESSAGES_PER_SECOND = 240;
@@ -138,6 +139,7 @@ export class Room {
       this.hostToken = token;
       this.createdAt = now;
       await this.ctx.storage.put({ code, hostToken: token, createdAt: now });
+      this.ctx.storage.setAlarm(now + HOST_CONNECT_TIMEOUT_MS);
       console.log(`room_created ${code}`);
       return json({ token, expiresAt: now + ROOM_TTL_MS });
     }
@@ -185,6 +187,7 @@ export class Room {
         } catch {}
       }
       this.host = server;
+      this.ctx.storage.deleteAlarm();
       this.meta.set(server, { role: "host", peerId: HOST_PEER_ID, rateWindow: 0, rateCount: 0 });
       this.sendText(server, {
         type: "welcome",
@@ -215,8 +218,11 @@ export class Room {
     }
 
     server.addEventListener("message", (event) => this.onMessage(server, event));
-    server.addEventListener("close", () => this.onClose(server));
-    server.addEventListener("error", () => this.onClose(server));
+    server.addEventListener("close", (event) => {
+      this.acknowledgeClose(server, event);
+      this.ctx.waitUntil(this.onClose(server));
+    });
+    server.addEventListener("error", () => this.ctx.waitUntil(this.onClose(server)));
 
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -305,13 +311,45 @@ export class Room {
     }
   }
 
-  onClose(ws) {
+  async alarm() {
+    await this.load();
+    if (!this.hostToken || !this.createdAt) return;
+    if (this.host && this.host.readyState === 1) return;
+
+    const expiresAt = this.createdAt + HOST_CONNECT_TIMEOUT_MS;
+    if (Date.now() < expiresAt) {
+      this.ctx.storage.setAlarm(expiresAt);
+      return;
+    }
+
+    this.hostToken = null;
+    this.createdAt = 0;
+    await this.ctx.storage.put({ hostToken: null, createdAt: 0 });
+    console.log(`host_connect_timeout ${this.code}`);
+  }
+
+  acknowledgeClose(ws, event) {
+    try {
+      if (event.code >= 1000 && event.code < 5000 && ![1004, 1005, 1006, 1015].includes(event.code)) {
+        ws.close(event.code, event.reason);
+      } else {
+        ws.close();
+      }
+    } catch {}
+  }
+
+  async onClose(ws) {
     const meta = this.meta.get(ws);
     if (!meta) return;
 
     if (meta.role === "host") {
-      if (this.host !== ws) return;
+      if (this.host !== ws) {
+        this.meta.delete(ws);
+        return;
+      }
       this.host = null;
+      this.hostToken = null;
+      this.createdAt = 0;
       this.meta.delete(ws);
       for (const client of this.clients.values()) {
         this.sendText(client, { type: "host_left" });
@@ -323,6 +361,7 @@ export class Room {
       for (const [socket, info] of this.meta) {
         if (info.role === "client") this.meta.delete(socket);
       }
+      await this.ctx.storage.put({ hostToken: null, createdAt: 0 });
       console.log(`host_left ${this.code}`);
       return;
     }

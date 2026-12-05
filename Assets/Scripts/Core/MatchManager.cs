@@ -85,6 +85,7 @@ namespace BalkanBlock.Core
             Session.Start();
             matchActive = true;
             IsPaused = false;
+            Player.SetControlEnabled(true);
             PlayerCoinsChanged?.Invoke(0);
         }
 
@@ -107,6 +108,7 @@ namespace BalkanBlock.Core
             Session.Start();
             matchActive = true;
             IsPaused = false;
+            Player.SetControlEnabled(true);
             PlayerCoinsChanged?.Invoke(0);
         }
 

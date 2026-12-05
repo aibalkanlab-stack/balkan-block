@@ -31,8 +31,8 @@ namespace BalkanBlock.Networking
 
         private ClientWebSocket socket;
         private ushort localPeerId;
-        private bool welcomeReceived;
-        private bool closedEnqueued;
+        private volatile bool welcomeReceived;
+        private volatile bool closedEnqueued;
         private string failureReason = "";
 
         private struct Frame
@@ -55,7 +55,14 @@ namespace BalkanBlock.Networking
             _ = ConnectAsync();
         }
 
-        public bool IsConnected => !closedEnqueued && welcomeReceived && socket != null && socket.State == WebSocketState.Open;
+        public bool IsConnected
+        {
+            get
+            {
+                ClientWebSocket current = Volatile.Read(ref socket);
+                return !closedEnqueued && welcomeReceived && current != null && current.State == WebSocketState.Open;
+            }
+        }
         public ushort LocalPeerId => localPeerId;
         public string FailureReason => failureReason;
 
@@ -100,10 +107,22 @@ namespace BalkanBlock.Networking
                 ClientWebSocket client = new ClientWebSocket();
                 client.Options.KeepAliveInterval = TimeSpan.FromSeconds(20);
                 await client.ConnectAsync(new Uri(url), cancellation.Token);
-                socket = client;
+                ClientWebSocket previous = Interlocked.CompareExchange(ref socket, client, null);
+                if (previous != null)
+                {
+                    client.Dispose();
+                    return;
+                }
 
-                _ = ReceiveLoopAsync();
-                _ = SendLoopAsync();
+                if (closedEnqueued)
+                {
+                    Interlocked.Exchange(ref socket, null);
+                    client.Dispose();
+                    return;
+                }
+
+                _ = ReceiveLoopAsync(client);
+                _ = SendLoopAsync(client);
             }
             catch (Exception exception)
             {
@@ -149,19 +168,19 @@ namespace BalkanBlock.Networking
             return url;
         }
 
-        private async Task ReceiveLoopAsync()
+        private async Task ReceiveLoopAsync(ClientWebSocket client)
         {
             byte[] buffer = new byte[ReceiveBufferBytes];
             try
             {
-                while (!cancellation.IsCancellationRequested && socket != null)
+                while (!cancellation.IsCancellationRequested)
                 {
                     using (MemoryStream message = new MemoryStream())
                     {
                         WebSocketReceiveResult result;
                         do
                         {
-                            result = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), cancellation.Token);
+                            result = await client.ReceiveAsync(new ArraySegment<byte>(buffer), cancellation.Token);
                             if (result.MessageType == WebSocketMessageType.Close)
                             {
                                 Fail("host_left");
@@ -305,11 +324,11 @@ namespace BalkanBlock.Networking
             }
         }
 
-        private async Task SendLoopAsync()
+        private async Task SendLoopAsync(ClientWebSocket client)
         {
             try
             {
-                while (!cancellation.IsCancellationRequested && socket != null)
+                while (!cancellation.IsCancellationRequested)
                 {
                     if (!outgoing.TryDequeue(out byte[] data))
                     {
@@ -317,7 +336,7 @@ namespace BalkanBlock.Networking
                         continue;
                     }
 
-                    await socket.SendAsync(new ArraySegment<byte>(data), WebSocketMessageType.Binary, true, cancellation.Token);
+                    await client.SendAsync(new ArraySegment<byte>(data), WebSocketMessageType.Binary, true, cancellation.Token);
                 }
             }
             catch (OperationCanceledException)
@@ -413,16 +432,26 @@ namespace BalkanBlock.Networking
             {
             }
 
-            try
+            ClientWebSocket current = Interlocked.Exchange(ref socket, null);
+            if (current != null)
             {
-                socket?.CloseAsync(WebSocketCloseStatus.NormalClosure, "leave", CancellationToken.None).GetAwaiter().GetResult();
-            }
-            catch (Exception)
-            {
+                try
+                {
+                    current.Abort();
+                }
+                catch (Exception)
+                {
+                }
+
+                try
+                {
+                    current.Dispose();
+                }
+                catch (Exception)
+                {
+                }
             }
 
-            socket?.Dispose();
-            socket = null;
             while (outgoing.TryDequeue(out byte[] ignored))
             {
             }

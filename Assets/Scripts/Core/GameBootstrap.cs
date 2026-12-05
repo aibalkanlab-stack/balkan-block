@@ -49,6 +49,7 @@ namespace BalkanBlock.Core
         private float hudRefreshTimer;
         private float menuTime;
         private bool onlineClient;
+        private bool firstFrameLogged;
         private readonly List<ushort> botNetworkIds = new List<ushort>();
         private readonly Dictionary<ushort, BotController> clientBots = new Dictionary<ushort, BotController>();
         private readonly Dictionary<ushort, string> networkNames = new Dictionary<ushort, string>();
@@ -57,28 +58,38 @@ namespace BalkanBlock.Core
 
         private void Awake()
         {
+            StartupDiagnostics.Mark("awake_begin");
             Time.timeScale = 1f;
             Settings = SettingsStore.Load();
             SettingsStore.Apply(Settings);
             QualitySettings.vSyncCount = 0;
+            StartupDiagnostics.Mark("settings_ready");
             BuildLighting();
+            StartupDiagnostics.Mark("lighting_ready");
             BuildSystems();
+            StartupDiagnostics.Mark("systems_ready");
             BuildMenuCamera();
+            StartupDiagnostics.Mark("menu_camera_ready");
             BuildPlayer();
+            StartupDiagnostics.Mark("player_ready");
             BuildBots();
+            StartupDiagnostics.Mark("bots_ready");
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
             if (!Array.Exists(Environment.GetCommandLineArgs(), argument => argument == "--no-update"))
             {
                 gameObject.AddComponent<BalkanBlock.Update.GameUpdater>();
             }
 #endif
+            StartupDiagnostics.Mark("awake_end");
         }
 
         private void Start()
         {
+            StartupDiagnostics.Mark("start_begin");
             Ui = gameObject.AddComponent<GameUI>();
             Ui.Initialize(this);
             EnterMenu();
+            StartupDiagnostics.Mark("menu_ready");
             string[] args = Environment.GetCommandLineArgs();
             string name = GetArgument(args, "--name", "Igrac");
             string room = GetArgument(args, "--code", "BALKAN");
@@ -109,10 +120,18 @@ namespace BalkanBlock.Core
             {
                 StartMatch();
             }
+
+            StartupDiagnostics.Mark("start_end");
         }
 
         private void Update()
         {
+            if (!firstFrameLogged)
+            {
+                firstFrameLogged = true;
+                StartupDiagnostics.Mark("first_update");
+            }
+
             Keyboard keyboard = Keyboard.current;
             if (onlineClient && state == BootstrapState.Playing)
             {

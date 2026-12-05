@@ -3,6 +3,7 @@ using System.Collections;
 using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
+using BalkanBlock.Core;
 using BalkanBlock.UI;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -13,16 +14,18 @@ namespace BalkanBlock.Update
     {
         private const string ManifestFileName = "update-url.txt";
         private const string VersionFileName = "version.txt";
-        private const string UpdaterScriptName = "apply-update.ps1";
+        private const string UpdaterExecutableName = "BalkanBlock-Uninstaller.exe";
 
         private UnityEngine.UI.Text statusLabel;
 
         private IEnumerator Start()
         {
+            StartupDiagnostics.Mark("updater_start");
             string installRoot = Directory.GetParent(Application.dataPath).FullName;
             string manifestUrl = ResolveManifestUrl(installRoot);
             if (string.IsNullOrEmpty(manifestUrl))
             {
+                StartupDiagnostics.Mark("updater_no_url");
                 yield break;
             }
 
@@ -38,13 +41,18 @@ namespace BalkanBlock.Update
                 }
             }
 
+            StartupDiagnostics.Mark(manifest == null ? "updater_manifest_failed" : "updater_manifest_ready");
             if (manifest == null || !UpdateChecker.IsNewer(localVersion, manifest.version))
             {
+                StartupDiagnostics.Mark("updater_no_update");
                 yield break;
             }
 
+            StartupDiagnostics.Mark("updater_download_start");
             ShowOverlay($"AŽURIRANJE {manifest.version} — SKIDAM...");
-            string zipPath = Path.Combine(Path.GetTempPath(), "BalkanBlock-update.zip");
+            string zipPath = Path.Combine(
+                Path.GetTempPath(),
+                "BalkanBlock-update-" + Guid.NewGuid().ToString("N") + ".zip");
             using (UnityWebRequest request = UnityWebRequest.Get(manifest.url))
             {
                 request.timeout = 600;
@@ -57,29 +65,56 @@ namespace BalkanBlock.Update
                 }
             }
 
-            if (!string.IsNullOrEmpty(manifest.sha256) && !VerifyChecksum(zipPath, manifest.sha256))
+            StartupDiagnostics.Mark("updater_download_complete");
+            if (!IsSha256(manifest.sha256) || !VerifyChecksum(zipPath, manifest.sha256))
             {
                 FailUpdate(zipPath, "Ažuriranje nije uspjelo: oštećen fajl.");
                 yield break;
             }
 
-            string scriptPath = Path.Combine(Application.streamingAssetsPath, UpdaterScriptName);
             string exePath = Path.Combine(installRoot, "BalkanBlock.exe");
-            if (!File.Exists(scriptPath) || !File.Exists(exePath))
+            string uninstallerPath = Path.Combine(installRoot, UpdaterExecutableName);
+            if (!File.Exists(uninstallerPath) || !File.Exists(exePath))
             {
                 FailUpdate(zipPath, "Ažuriranje nije uspjelo: nedostaju fajlovi.");
+                yield break;
+            }
+
+            string updaterPath = Path.Combine(
+                Path.GetTempPath(),
+                "BalkanBlock-Updater-" + Guid.NewGuid().ToString("N") + ".exe");
+            try
+            {
+                File.Copy(uninstallerPath, updaterPath);
+            }
+            catch (Exception exception)
+            {
+                TryDeleteFile(updaterPath);
+                FailUpdate(zipPath, "Ažuriranje nije uspjelo: " + exception.Message);
                 yield break;
             }
 
             statusLabel.text = "AŽURIRANJE — INSTALIRAM I RESTARTUJEM...";
             ProcessStartInfo start = new ProcessStartInfo
             {
-                FileName = "powershell.exe",
-                Arguments = $"-NoProfile -ExecutionPolicy Bypass -File \"{scriptPath}\" -ZipPath \"{zipPath}\" -InstallDir \"{installRoot}\" -ExePath \"{exePath}\" -GamePid {Process.GetCurrentProcess().Id}",
+                FileName = updaterPath,
+                Arguments = $"/apply-update \"{zipPath}\" \"{installRoot}\" \"{exePath}\" {Process.GetCurrentProcess().Id} \"{manifest.sha256}\" /quiet",
+                WorkingDirectory = installRoot,
                 UseShellExecute = false,
                 CreateNoWindow = true
             };
-            Process.Start(start);
+            try
+            {
+                Process.Start(start);
+            }
+            catch (Exception exception)
+            {
+                TryDeleteFile(updaterPath);
+                FailUpdate(zipPath, "Ažuriranje nije uspjelo: " + exception.Message);
+                yield break;
+            }
+
+            StartupDiagnostics.Mark("updater_restarting");
             Application.Quit();
         }
 
@@ -118,8 +153,43 @@ namespace BalkanBlock.Update
             }
         }
 
+        private static bool IsSha256(string value)
+        {
+            if (string.IsNullOrEmpty(value) || value.Length != 64)
+            {
+                return false;
+            }
+
+            foreach (char character in value)
+            {
+                if (!((character >= '0' && character <= '9')
+                    || (character >= 'a' && character <= 'f')
+                    || (character >= 'A' && character <= 'F')))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static void TryDeleteFile(string path)
+        {
+            try
+            {
+                if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
+            }
+            catch
+            {
+            }
+        }
+
         private void FailUpdate(string zipPath, string message)
         {
+            StartupDiagnostics.Mark("updater_failed");
             if (File.Exists(zipPath))
             {
                 File.Delete(zipPath);

@@ -211,10 +211,12 @@ namespace BalkanBlock.AI
 
         public void Respawn(SpawnPoint spawn)
         {
+            Controller.enabled = false;
             gameObject.SetActive(true);
-            Controller.enabled = true;
             transform.position = spawn.Position;
             transform.rotation = Quaternion.Euler(0f, spawn.Yaw, 0f);
+            Controller.enabled = true;
+            Physics.SyncTransforms();
             Health.ResetHealth();
             Health.GrantSpawnProtection(2.2f);
             movement.Reset(Vector3.zero, true);

@@ -21,6 +21,10 @@ namespace BalkanBlock.Movement
         [Min(1f)] public float TerminalSpeed = 48f;
         [Range(1f, 1.5f)] public float SlideJumpBoost = 1.12f;
         [Min(1f)] public float MaxHorizontalSpeed = 42f;
+        [Min(0f)] public float CoyoteTime = 0.1f;
+        [Min(0f)] public float JumpBufferTime = 0.12f;
+        [Range(0.1f, 1f)] public float JumpCutMultiplier = 0.45f;
+        [Min(1f)] public float FallGravityMultiplier = 1.35f;
     }
 
     public struct MovementInput
@@ -56,6 +60,9 @@ namespace BalkanBlock.Movement
         public float HorizontalSpeed => new Vector2(State.Velocity.x, State.Velocity.z).magnitude;
 
         private Vector3 _slideDirection;
+        private float _coyoteTimer;
+        private float _jumpBufferTimer;
+        private bool _jumpCutAvailable;
 
         public MovementModel(MovementSettings settings = null)
         {
@@ -74,14 +81,47 @@ namespace BalkanBlock.Movement
             Vector3 wishDirection = GetWishDirection(input.Move, forward, right);
             bool hasMovementInput = input.Move.sqrMagnitude > 0.001f;
 
+            if (input.JumpPressed)
+            {
+                _jumpBufferTimer = Settings.JumpBufferTime;
+            }
+            else
+            {
+                _jumpBufferTimer = Mathf.Max(0f, _jumpBufferTimer - deltaTime);
+            }
+
+            if (State.Grounded)
+            {
+                _coyoteTimer = Settings.CoyoteTime;
+            }
+            else
+            {
+                _coyoteTimer = Mathf.Max(0f, _coyoteTimer - deltaTime);
+            }
+
             if (State.Grounded)
             {
                 TickGround(deltaTime, input, wishDirection, hasMovementInput);
             }
             else
             {
+                if (_jumpBufferTimer > 0f && _coyoteTimer > 0f)
+                {
+                    _jumpBufferTimer = 0f;
+                    _coyoteTimer = 0f;
+                    State.Velocity.y = Settings.JumpSpeed;
+                    State.JustJumped = true;
+                    _jumpCutAvailable = true;
+                }
+
                 AirAccelerate(wishDirection, deltaTime);
-                State.Velocity.y = Mathf.Max(-Settings.TerminalSpeed, State.Velocity.y - Settings.Gravity * deltaTime);
+                float gravityScale = State.Velocity.y < 0f ? Settings.FallGravityMultiplier : 1f;
+                State.Velocity.y = Mathf.Max(-Settings.TerminalSpeed, State.Velocity.y - Settings.Gravity * gravityScale * deltaTime);
+                if (!input.JumpHeld && _jumpCutAvailable && State.Velocity.y > 0f)
+                {
+                    State.Velocity.y *= Settings.JumpCutMultiplier;
+                    _jumpCutAvailable = false;
+                }
             }
 
             Vector2 horizontal = new Vector2(State.Velocity.x, State.Velocity.z);
@@ -119,6 +159,9 @@ namespace BalkanBlock.Movement
                 SlideCooldownRemaining = 0f
             };
             _slideDirection = Vector3.zero;
+            _coyoteTimer = 0f;
+            _jumpBufferTimer = 0f;
+            _jumpCutAvailable = false;
         }
 
         private void TickGround(float deltaTime, MovementInput input, Vector3 wishDirection, bool hasMovementInput)
@@ -173,8 +216,15 @@ namespace BalkanBlock.Movement
                 }
             }
 
-            if (input.JumpPressed || input.JumpHeld)
+            if (input.JumpHeld)
             {
+                _jumpBufferTimer = Settings.JumpBufferTime;
+            }
+
+            if (_jumpBufferTimer > 0f)
+            {
+                _jumpBufferTimer = 0f;
+                _coyoteTimer = 0f;
                 State.Velocity.y = Settings.JumpSpeed;
                 if (State.Sliding)
                 {
@@ -186,6 +236,7 @@ namespace BalkanBlock.Movement
                 State.Sliding = false;
                 State.Grounded = false;
                 State.JustJumped = true;
+                _jumpCutAvailable = true;
             }
         }
 

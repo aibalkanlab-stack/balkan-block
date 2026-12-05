@@ -3,11 +3,12 @@ using BalkanBlock.Core;
 using BalkanBlock.World;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 
 namespace BalkanBlock.Tests
 {
-    public sealed class SpawnAndBotFairnessTests
+    public sealed class SpawnAndBotFairnessTests : InputTestFixture
     {
         private static void ClearScene()
         {
@@ -84,6 +85,31 @@ namespace BalkanBlock.Tests
         }
 
         [UnityTest]
+        public IEnumerator FirstSpawnSurvivesTheFirstPhysicsTick()
+        {
+            ClearScene();
+            GameObject bootstrapObject = new GameObject("First spawn physics test");
+            GameBootstrap game = bootstrapObject.AddComponent<GameBootstrap>();
+            yield return null;
+            yield return null;
+
+            game.StartMatch();
+            SpawnPoint expected = game.Arena.Data.Spawns[0];
+            Assert.That(game.Player.transform.position, Is.EqualTo(expected.Position),
+                "Prvi meč ne startuje na prvom definisanom spawnu.");
+
+            yield return null;
+
+            Vector3 actual = game.Player.transform.position;
+            float horizontalError = Vector2.Distance(new Vector2(actual.x, actual.z),
+                new Vector2(expected.Position.x, expected.Position.z));
+            Assert.That(horizontalError, Is.LessThan(0.05f),
+                $"Fizika je pomjerila igrača sa prvog spawn-a {expected.Position} na {actual}.");
+
+            Object.Destroy(bootstrapObject);
+        }
+
+        [UnityTest]
         public IEnumerator RealKeyboardInputMovesThePlayerAfterMatchStart()
         {
             ClearScene();
@@ -95,19 +121,26 @@ namespace BalkanBlock.Tests
             game.StartMatch();
             yield return null;
 
-            UnityEngine.InputSystem.Keyboard keyboard = UnityEngine.InputSystem.Keyboard.current
-                ?? UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Keyboard>();
+            InputSystem.settings.SetInternalFeatureFlag("PARANOID_READ_VALUE_CACHING_CHECKS", false);
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            yield return null;
             Assert.That(keyboard, Is.Not.Null);
             Vector3 start = game.Player.transform.position;
-            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard,
-                new UnityEngine.InputSystem.LowLevel.KeyboardState(UnityEngine.InputSystem.Key.W));
+            Press(keyboard.wKey);
+            InputSystem.Update();
+            Assert.That(Keyboard.current, Is.SameAs(keyboard), "Test tastatura nije aktivna.");
+            Assert.That(keyboard.wKey.isPressed, Is.True, "W nije registrovan nakon Press.");
             yield return new WaitForSeconds(1f);
-            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard,
-                new UnityEngine.InputSystem.LowLevel.KeyboardState());
 
             float walked = Vector3.Distance(start, game.Player.transform.position);
+            Release(keyboard.wKey);
+            InputSystem.Update();
+
             Assert.That(walked, Is.GreaterThan(2f),
-                $"Igrač se ne kreće na W nakon spawn-a — pomjeraj samo {walked:F2}m (spawn {start}).");
+                $"Igrač se ne kreće na W nakon spawn-a — pomjeraj samo {walked:F2}m (spawn {start}, " +
+                $"kraj {game.Player.transform.position}, kontrole {game.Player.ControlEnabled}, " +
+                $"živ {game.Player.IsAlive}, w {keyboard.wKey.isPressed}, brzina {game.Player.HorizontalSpeed:F2}, " +
+                $"input {game.Player.CurrentInput.Move}, timeScale {Time.timeScale}).");
 
             Object.Destroy(bootstrapObject);
         }

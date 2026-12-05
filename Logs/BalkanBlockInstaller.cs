@@ -10,11 +10,16 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
+using BalkanBlock.Platform;
+using Microsoft.Win32;
 
 namespace BalkanBlock.Installer
 {
     static class Program
     {
+        private const string InstalledFilesManifestName = "BalkanBlock-installed-files.txt";
+        private const string InstallMutexName = @"Local\BalkanBlock-InstallMutation";
+
         [STAThread]
         static void Main()
         {
@@ -51,8 +56,25 @@ namespace BalkanBlock.Installer
 
         internal static void InstallTo(string target, bool desktopShortcut, bool startMenuShortcut, Action<int, int> progress)
         {
-            Directory.CreateDirectory(target);
-            string fullTarget = Path.GetFullPath(target);
+            using (Mutex mutex = new Mutex(false, InstallMutexName))
+            {
+                mutex.WaitOne();
+                try
+                {
+                    InstallToCore(target, desktopShortcut, startMenuShortcut, progress);
+                }
+                finally
+                {
+                    mutex.ReleaseMutex();
+                }
+            }
+        }
+
+        private static void InstallToCore(string target, bool desktopShortcut, bool startMenuShortcut, Action<int, int> progress)
+        {
+            string fullTarget = NormalizeInstallDirectory(target);
+            string fullRoot = fullTarget.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            List<string> installedFiles = new List<string>();
             string tempZip = Path.Combine(Path.GetTempPath(), "balkanblock-payload-" + Guid.NewGuid().ToString("N") + ".zip");
             try
             {
@@ -62,37 +84,65 @@ namespace BalkanBlock.Installer
                     resource.CopyTo(file);
                 }
 
-                using (ZipArchive archive = ZipFile.OpenRead(tempZip))
+                using (DirectoryGuard guard = new DirectoryGuard())
                 {
-                    int total = archive.Entries.Count;
-                    int done = 0;
-                    if (progress != null)
+                    guard.Open(fullTarget, true);
+
+                    using (ZipArchive archive = ZipFile.OpenRead(tempZip))
                     {
-                        progress(0, total);
-                    }
-
-                    foreach (ZipArchiveEntry entry in archive.Entries)
-                    {
-                        string destination = Path.GetFullPath(Path.Combine(fullTarget, entry.FullName));
-                        if (!destination.StartsWith(fullTarget, StringComparison.OrdinalIgnoreCase))
-                        {
-                            throw new IOException("Neispravna putanja u arhivi.");
-                        }
-
-                        if (string.IsNullOrEmpty(entry.Name))
-                        {
-                            Directory.CreateDirectory(destination);
-                        }
-                        else
-                        {
-                            Directory.CreateDirectory(Path.GetDirectoryName(destination));
-                            entry.ExtractToFile(destination, true);
-                        }
-
-                        done++;
+                        int total = archive.Entries.Count;
+                        int done = 0;
                         if (progress != null)
                         {
-                            progress(done, total);
+                            progress(0, total);
+                        }
+
+                        foreach (ZipArchiveEntry entry in archive.Entries)
+                        {
+                            string destination = Path.GetFullPath(Path.Combine(fullTarget, entry.FullName));
+                            if (!string.Equals(destination, fullTarget, StringComparison.OrdinalIgnoreCase)
+                                && !destination.StartsWith(fullRoot, StringComparison.OrdinalIgnoreCase))
+                            {
+                                throw new IOException("Neispravna putanja u arhivi.");
+                            }
+
+                            if (string.IsNullOrEmpty(entry.Name))
+                            {
+                                guard.Open(destination, true);
+                            }
+                            else
+                            {
+                                guard.Open(Path.GetDirectoryName(destination), true);
+                                using (FileStream output = guard.OpenFileForWrite(destination))
+                                using (Stream input = entry.Open())
+                                {
+                                    output.SetLength(0);
+                                    input.CopyTo(output);
+                                }
+
+                                installedFiles.Add(destination.Substring(fullRoot.Length).Replace(Path.DirectorySeparatorChar, '/'));
+                            }
+
+                            done++;
+                            if (progress != null)
+                            {
+                                progress(done, total);
+                            }
+                        }
+                    }
+
+                    if (!installedFiles.Contains(InstalledFilesManifestName))
+                    {
+                        installedFiles.Add(InstalledFilesManifestName);
+                    }
+
+                    string manifestPath = Path.Combine(fullTarget, InstalledFilesManifestName);
+                    using (FileStream output = guard.OpenFileForWrite(manifestPath))
+                    using (StreamWriter writer = new StreamWriter(output))
+                    {
+                        foreach (string installedFile in installedFiles)
+                        {
+                            writer.WriteLine(installedFile);
                         }
                     }
                 }
@@ -116,6 +166,97 @@ namespace BalkanBlock.Installer
                 string startMenu = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.StartMenu), "Programs", "Balkan Block.lnk");
                 Directory.CreateDirectory(Path.GetDirectoryName(startMenu));
                 CreateShortcut(startMenu, exe, fullTarget);
+            }
+
+            RegisterUninstall(fullTarget, Path.Combine(fullTarget, "BalkanBlock-Uninstaller.exe"), installedFiles);
+        }
+
+        static string NormalizeInstallDirectory(string path)
+        {
+            string fullPath = Path.GetFullPath(path);
+            string root = Path.GetPathRoot(fullPath);
+            string trimmed = fullPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (string.Equals(trimmed, root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
+            {
+                throw new IOException("Korijen diska nije dozvoljen kao instalacioni folder.");
+            }
+
+            return trimmed;
+        }
+
+        static void RegisterUninstall(string installDirectory, string uninstaller, List<string> installedFiles)
+        {
+            const string keyPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\BalkanBlock";
+            long sizeBytes = 0;
+            foreach (string installedFile in installedFiles)
+            {
+                FileInfo info = new FileInfo(Path.Combine(installDirectory, installedFile));
+                if (info.Exists)
+                {
+                    sizeBytes += info.Length;
+                }
+            }
+
+            string command = "\"" + uninstaller + "\" /uninstall \"" + installDirectory + "\"";
+            string quietCommand = command + " /quiet";
+            DeleteStaleRegistryBackups();
+            using (RegistryKey key = Registry.CurrentUser.CreateSubKey(keyPath))
+            {
+                key.SetValue("DisplayName", "Balkan Block");
+                key.SetValue("DisplayVersion", ReadVersion());
+                key.SetValue("Publisher", "Balkan Block Studio");
+                key.SetValue("InstallLocation", installDirectory);
+                key.SetValue("DisplayIcon", "\"" + Path.Combine(installDirectory, "BalkanBlock.exe") + "\",0");
+                key.SetValue("UninstallString", command);
+                key.SetValue("QuietUninstallString", quietCommand);
+                key.SetValue("EstimatedSize", (int)(sizeBytes / 1024), RegistryValueKind.DWord);
+                key.SetValue("NoModify", 1, RegistryValueKind.DWord);
+                key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+            }
+        }
+
+        static void DeleteStaleRegistryBackups()
+        {
+            const string parentPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall";
+            const string prefix = "BalkanBlock-Uninstaller-Backup-";
+            using (RegistryKey parent = Registry.CurrentUser.OpenSubKey(parentPath, true))
+            {
+                if (parent == null)
+                {
+                    return;
+                }
+
+                foreach (string name in parent.GetSubKeyNames())
+                {
+                    if (name.StartsWith(prefix, StringComparison.Ordinal))
+                    {
+                        parent.DeleteSubKeyTree(name, false);
+                    }
+                }
+            }
+        }
+
+        internal static string ReadVersion()
+        {
+            try
+            {
+                using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("BalkanBlock.Version.txt"))
+                {
+                    if (stream == null)
+                    {
+                        return "1.0.0";
+                    }
+
+                    using (StreamReader reader = new StreamReader(stream))
+                    {
+                        string text = reader.ReadToEnd().Trim();
+                        return text.Length == 0 ? "1.0.0" : text;
+                    }
+                }
+            }
+            catch
+            {
+                return "1.0.0";
             }
         }
 
@@ -740,7 +881,7 @@ namespace BalkanBlock.Installer
             fontCheck = Ui.Body(12f);
             fontWatermark = Ui.Display(300f);
 
-            version = ReadVersion();
+            version = Program.ReadVersion();
             defaultPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BalkanBlock");
 
             Text = "Balkan Block — instalacija";
@@ -763,30 +904,6 @@ namespace BalkanBlock.Installer
             }
 
             BuildControls();
-        }
-
-        static string ReadVersion()
-        {
-            try
-            {
-                using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("BalkanBlock.Version.txt"))
-                {
-                    if (stream == null)
-                    {
-                        return "1.0.0";
-                    }
-
-                    using (StreamReader reader = new StreamReader(stream))
-                    {
-                        string text = reader.ReadToEnd().Trim();
-                        return text.Length == 0 ? "1.0.0" : text;
-                    }
-                }
-            }
-            catch
-            {
-                return "1.0.0";
-            }
         }
 
         static IntPtr CreateBrandIcon()

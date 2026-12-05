@@ -87,6 +87,22 @@ async function waitForHealth(timeoutMs = 30000) {
   throw new Error(`relay did not start: ${lastError?.message || "timeout"}`);
 }
 
+async function recreateRoom(code, timeoutMs = 5000) {
+  const deadline = Date.now() + timeoutMs;
+  let lastResult = "no response";
+  while (Date.now() < deadline) {
+    const response = await fetch(`${base}/rooms`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code })
+    });
+    if (response.status === 200) return response.json();
+    lastResult = `${response.status} ${await response.text()}`;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error(`room was not released after host disconnect: ${lastResult}`);
+}
+
 try {
   const health = await waitForHealth();
   assert.equal(health.ok, true);
@@ -142,6 +158,23 @@ try {
   host.close();
   host = null;
   client = null;
+
+  const recreated = await recreateRoom(code);
+  assert.ok(recreated.token, "missing replacement host token");
+  assert.notEqual(recreated.token, token, "host token was not rotated");
+  console.log("same room code recreated after host disconnect");
+
+  const orphanCode = `O${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+  const orphanCreated = await fetch(`${base}/rooms`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code: orphanCode })
+  });
+  assert.equal(orphanCreated.status, 200, `orphan room create failed: ${orphanCreated.status}`);
+  const orphanRecreated = await recreateRoom(orphanCode, 25000);
+  assert.ok(orphanRecreated.token, "missing replacement token for orphaned room");
+  console.log("orphaned room released when host never connected");
+
   console.log("PASS");
 } catch (error) {
   console.error("FAIL:", error.message);

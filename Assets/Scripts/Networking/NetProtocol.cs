@@ -219,7 +219,7 @@ namespace BalkanBlock.Networking
                 return "BALKAN";
             }
 
-            StringBuilder result = new StringBuilder(6);
+            StringBuilder result = new StringBuilder(12);
             foreach (char character in value.ToUpperInvariant())
             {
                 if (!char.IsLetterOrDigit(character))
@@ -228,7 +228,7 @@ namespace BalkanBlock.Networking
                 }
 
                 result.Append(character);
-                if (result.Length >= 6)
+                if (result.Length >= 12)
                 {
                     break;
                 }

@@ -132,6 +132,7 @@ namespace BalkanBlock.Tests
                 SpawnPoint spawn = new SpawnPoint(new Vector3(2f, 0.05f, -3f), 45f);
 
                 player.Respawn(spawn);
+                player.Controller.enabled = false;
 
                 Assert.That(player.transform.position, Is.EqualTo(spawn.Position));
                 Assert.That(player.Controller.center.y, Is.EqualTo(player.Controller.height * 0.5f).Within(0.001f));
@@ -194,7 +195,10 @@ namespace BalkanBlock.Tests
                 float restY = player.ViewCamera.transform.localPosition.y;
                 bool landed = false;
                 player.Landed += () => landed = true;
+                player.Controller.enabled = false;
                 player.transform.position = new Vector3(0f, 4f, 0f);
+                player.Controller.enabled = true;
+                Physics.SyncTransforms();
                 player.Movement.Reset(Vector3.zero, false);
                 float timeout = Time.realtimeSinceStartup + 2f;
                 while (!landed && Time.realtimeSinceStartup < timeout)
@@ -511,6 +515,28 @@ namespace BalkanBlock.Tests
 
                 Assert.That(player.LookAngles.y, Is.LessThan(-0.1f), $"pitch {player.LookAngles.y}");
                 Assert.That(player.ViewCamera.transform.localRotation.x, Is.LessThan(-0.001f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(playerObject);
+            }
+        }
+
+        [Test]
+        public void MaximumSensitivityTurnsFasterThanTheOldRangeAllowed()
+        {
+            GameObject playerObject = new GameObject("Maximum sensitivity player");
+            try
+            {
+                FirstPersonController player = CreatePlayer(playerObject, new SettingsModel { Sensitivity = 3f });
+                Mouse mouse = InputSystem.AddDevice<Mouse>();
+
+                Set(mouse.delta, new Vector2(100f, 0f));
+                UpdateLookAndCamera(player);
+
+                float degrees = Mathf.Abs(player.LookAngles.x) * Mathf.Rad2Deg;
+                Assert.That(degrees, Is.GreaterThan(48f),
+                    $"Maksimalna osetljivost daje samo {degrees:F1}° za 100 brojeva.");
             }
             finally
             {

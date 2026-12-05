@@ -119,8 +119,8 @@ namespace BalkanBlock.World
             BuildTree(boxes, 38f, -19f);
             BuildTree(boxes, 38f, 14f);
 
-            AddSpawn(spawns, 0f, -28f, 0f);
             AddSpawn(spawns, 0f, 28f, 180f);
+            AddSpawn(spawns, 0f, -28f, 0f);
             AddSpawn(spawns, -28f, 0f, 90f);
             AddSpawn(spawns, 28f, 0f, -90f);
             AddSpawn(spawns, -27f, -27f, 90f);

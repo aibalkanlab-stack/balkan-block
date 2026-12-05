@@ -19,7 +19,7 @@ namespace BalkanBlock.Movement
         [SerializeField] private float standingEyeHeight = 1.64f;
         [SerializeField] private float crouchingHeight = 1.25f;
         [SerializeField] private float crouchingEyeHeight = 1.08f;
-        [SerializeField] private float mouseScale = 0.0022f;
+        [SerializeField] private float mouseScale = 0.0038f;
 
         [Header("Kretanje")]
         public MovementSettings BaseMovement = new MovementSettings();
@@ -164,10 +164,12 @@ namespace BalkanBlock.Movement
         public void Respawn(SpawnPoint spawn)
         {
             ResetRespawnPresentation();
-            Controller.enabled = true;
+            Controller.enabled = false;
             gameObject.SetActive(true);
             transform.position = spawn.Position;
             transform.rotation = Quaternion.Euler(0f, spawn.Yaw, 0f);
+            Controller.enabled = true;
+            Physics.SyncTransforms();
             yaw = spawn.Yaw;
             pitch = 0f;
             Grenades?.Reset();
@@ -268,7 +270,7 @@ namespace BalkanBlock.Movement
 
         private void FixedUpdate()
         {
-            if (!ControlEnabled || !IsAlive || Movement == null)
+            if (!ControlEnabled || !IsAlive || Movement == null || Controller == null || !Controller.enabled)
             {
                 return;
             }
@@ -410,7 +412,8 @@ namespace BalkanBlock.Movement
                 return 0f;
             }
 
-            Vector2 delta = mouse.delta.ReadValue() * mouseScale * settings.Sensitivity;
+            float sensitivity = Mathf.Pow(Mathf.Max(0.01f, settings.Sensitivity), 1.35f);
+            Vector2 delta = mouse.delta.ReadValue() * mouseScale * sensitivity;
             yaw += delta.x;
             pitch += settings.InvertY ? delta.y : -delta.y;
             pitch = Mathf.Clamp(pitch, -87f, 87f);

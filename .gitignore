@@ -6,9 +6,14 @@
 /Logs/*
 !/Logs/publish-release.ps1
 !/Logs/BalkanBlockInstaller.cs
+!/Logs/BalkanBlockUninstaller.cs
+!/Logs/BalkanBlockUpdater.cs
+!/Logs/WindowsPathSafety.cs
 !/Logs/installer.rsp
 /[Uu]ser[Ss]ettings/
-/[Aa]rtifacts/
+/Artifacts/*
+!/Artifacts/test-*.ps1
+!/Artifacts/test-*.cs
 .vs/
 .vscode/
 *.csproj
@@ -29,3 +34,5 @@ Thumbs.db
 /Server/.wrangler/
 /Server/.dev.vars
 /TestResults-*.xml
+
+/TagForge_Lab_Reklama_*/

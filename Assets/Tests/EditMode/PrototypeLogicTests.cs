@@ -306,7 +306,9 @@ namespace BalkanBlock.Tests
             Assert.That(NetValidation.IsValidInput(new NetInput { Yaw = float.NaN }), Is.False);
             Assert.That(NetValidation.IsValidInput(new NetInput { Flags = (NetInputFlags)(1u << 20) }), Is.False);
             Assert.That(NetValidation.CleanName("<b>Igrac\n</b>"), Is.EqualTo("bIgrac/b"));
-            Assert.That(NetValidation.CleanRoomCode(" balkan-42 "), Is.EqualTo("BALKAN"));
+            Assert.That(NetValidation.CleanRoomCode(" balkan-42 "), Is.EqualTo("BALKAN42"));
+            Assert.That(NetValidation.CleanRoomCode("BBU201150"), Is.EqualTo("BBU201150"));
+            Assert.That(NetValidation.CleanRoomCode("ABCDEFGHIJKLM"), Is.EqualTo("ABCDEFGHIJKL"));
             Assert.That(NetValidation.CleanClassId("nepoznata"), Is.EqualTo("vojnik"));
         }
 
