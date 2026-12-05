@@ -64,6 +64,9 @@ namespace BalkanBlock.Movement
         private MovementInput lastInput;
         private bool queuedGrenade;
         private bool queuedJump;
+        private float shakeTimer;
+        private float shakeDuration;
+        private float shakeStrength;
         private bool queuedSlide;
         private bool skipLookThisFrame;
         private bool suppressFireThisFrame;
@@ -224,6 +227,18 @@ namespace BalkanBlock.Movement
             suppressFireThisFrame = true;
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
+        }
+
+        public void AddShake(float strength, float duration = 0.16f)
+        {
+            if (settings != null && settings.ReduceMotion)
+            {
+                return;
+            }
+
+            shakeStrength = Mathf.Max(shakeStrength, strength);
+            shakeDuration = Mathf.Max(shakeDuration, duration);
+            shakeTimer = Mathf.Max(shakeTimer, duration);
         }
 
         public void AddRecoil(float vertical, float horizontal)
@@ -430,14 +445,29 @@ namespace BalkanBlock.Movement
                 Movement.State.Grounded, sprinting, Movement.State.Sliding,
                 Weapon != null && Weapon.IsAiming, crouching, settings.ReduceMotion);
 
+            float shake = 0f;
+            if (shakeTimer > 0f)
+            {
+                shakeTimer = Mathf.Max(0f, shakeTimer - deltaTime);
+                float falloff = shakeDuration > 0f ? shakeTimer / shakeDuration : 0f;
+                shake = shakeStrength * falloff * falloff;
+                if (shakeTimer <= 0f)
+                {
+                    shakeStrength = 0f;
+                    shakeDuration = 0f;
+                }
+            }
+
+            float shakeX = (Mathf.PerlinNoise(Time.unscaledTime * 38f, 0.31f) - 0.5f) * 2f * shake;
+            float shakeY = (Mathf.PerlinNoise(0.73f, Time.unscaledTime * 42f) - 0.5f) * 2f * shake;
             float eyeLocalY = EyeHeight;
             ViewCamera.transform.localPosition = new Vector3(
-                movementFeedback.BobX,
-                eyeLocalY + movementFeedback.VerticalOffset,
+                movementFeedback.BobX + shakeX * 0.12f,
+                eyeLocalY + movementFeedback.VerticalOffset + shakeY * 0.12f,
                 0f);
             ViewCamera.transform.localRotation = Quaternion.Euler(
-                pitch - recoilPitchSpring.Value * Mathf.Rad2Deg + movementFeedback.PitchOffset,
-                recoilYawSpring.Value * Mathf.Rad2Deg,
+                pitch - recoilPitchSpring.Value * Mathf.Rad2Deg + movementFeedback.PitchOffset + shakeY * 1.6f,
+                recoilYawSpring.Value * Mathf.Rad2Deg + shakeX * 1.6f,
                 movementFeedback.Roll);
 
             float targetFov = settings.FieldOfView + movementFeedback.FovModifier

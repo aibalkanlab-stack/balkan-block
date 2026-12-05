@@ -1026,6 +1026,10 @@ namespace BalkanBlock.Core
         private void Ui_AddKill(KillRecord record)
         {
             Ui?.AddKill(record);
+            if (record.AttackerId == "player")
+            {
+                Player?.AddShake(0.55f);
+            }
             if (Network.Role == OnlineRole.Host && Network.MatchRunning)
             {
                 Network.QueueHostEvent(NetEventKind.Kill, ParseCombatantId(record.AttackerId), ParseCombatantId(record.VictimId),

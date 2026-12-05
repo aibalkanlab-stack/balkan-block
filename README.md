@@ -30,13 +30,21 @@ protocol and local testing.
 
 ## Releases and auto-update
 
-Pushing a `v*` tag (or running the workflow manually with a version) triggers
-`.github/workflows/release.yml`. It builds the Windows player, packages the
-installer, and publishes `BalkanBlock-Windows.zip` plus `version.json` as a
-GitHub release. Installed copies read `update-url.txt` from their build folder
-and download the new version automatically.
+Releases are published from a machine with a licensed Unity installation
+(Unity 6 cannot activate its license on GitHub-hosted runners):
 
-Required repository secrets: `UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD`.
+1. Build in Unity (**Balkan Block → Build Windows**).
+2. Publish:
+
+```powershell
+.\Logs\publish-release.ps1 -Version 0.3.1 -Repo aibalkanlab-stack/balkan-block
+```
+
+The script writes `version.txt` / `update-url.txt` into the build, packages
+`BalkanBlock-Windows.zip` and `version.json`, rebuilds the installer, and
+uploads both files to a GitHub release via `gh`. Installed copies read
+`update-url.txt` from their build folder and download the new version
+automatically on the next launch.
 
 ## Local build
 

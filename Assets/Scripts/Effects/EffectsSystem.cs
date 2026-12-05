@@ -338,7 +338,7 @@ namespace BalkanBlock.Effects
                     pieceSize * Random.Range(0.65f, 1.5f));
                 debris.BaseScale = debris.View.transform.localScale;
                 debris.View.GetComponent<MeshRenderer>().sharedMaterial = material;
-                debris.Body.velocity = Random.insideUnitSphere.normalized * Random.Range(force * 0.45f, force) + Vector3.up * Random.Range(0.8f, 2.8f);
+                debris.Body.linearVelocity = Random.insideUnitSphere.normalized * Random.Range(force * 0.45f, force) + Vector3.up * Random.Range(0.8f, 2.8f);
                 debris.Body.angularVelocity = Random.insideUnitSphere * Random.Range(3f, 10f);
                 debris.Life = Random.Range(2.6f, 4.2f);
                 debris.MaxLife = debris.Life;
@@ -511,7 +511,7 @@ namespace BalkanBlock.Effects
         private static void RecycleDebris(Debris debris)
         {
             debris.View.SetActive(false);
-            debris.Body.velocity = Vector3.zero;
+            debris.Body.linearVelocity = Vector3.zero;
             debris.Body.angularVelocity = Vector3.zero;
         }
 

@@ -13,6 +13,7 @@ namespace BalkanBlock.Audio
                 ImpactMaterial.Glass => SoundId.ImpactGlass,
                 ImpactMaterial.Flesh or ImpactMaterial.Cloth => SoundId.ImpactFlesh,
                 ImpactMaterial.Stone or ImpactMaterial.Brick or ImpactMaterial.Dirt or ImpactMaterial.Default => SoundId.ImpactStone,
+                _ => SoundId.ImpactStone,
             };
         }
     }
